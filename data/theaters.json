@@ -1,0 +1,43 @@
+[
+  {
+    "name": "Low Cinema",
+    "neighborhood": "Ridgewood",
+    "url": "https://lowcinema.com/",
+    "scrape_url": "https://lowcinema.com/tickets/",
+    "strategy": "lowcinema_text",
+    "timezone": "America/New_York"
+  },
+  {
+    "name": "Millennium Film Workshop",
+    "neighborhood": "Bushwick",
+    "url": "https://www.millenniumfilm.org/",
+    "scrape_url": "https://www.millenniumfilm.org/",
+    "strategy": "millennium_text",
+    "timezone": "America/New_York"
+  },
+  {
+    "name": "Syndicated BK",
+    "neighborhood": "Bushwick",
+    "url": "https://syndicatedbk.com/",
+    "scrape_url": "https://ticketing.useast.veezi.com/sessions/?siteToken=dxdq5wzbef6bz2sjqt83ytzn1c",
+    "strategy": "veezi_sessions",
+    "timezone": "America/New_York"
+  },
+  {
+    "name": "UnionDocs",
+    "neighborhood": "Ridgewood",
+    "url": "https://uniondocs.org/",
+    "scrape_url": "https://uniondocs.org/events/",
+    "strategy": "uniondocs_events",
+    "timezone": "America/New_York"
+  },
+  {
+    "name": "Light Industry",
+    "neighborhood": "Bushwick",
+    "url": "https://www.lightindustry.org/",
+    "scrape_url": "https://www.lightindustry.org/calendar/",
+    "strategy": "lightindustry_calendar",
+    "timezone": "America/New_York",
+    "default_time": "7:30 PM"
+  }
+]

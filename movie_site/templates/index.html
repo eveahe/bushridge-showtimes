@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bushridge Showtimes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+
+    <main class="container">
+      <header class="hero">
+        <p class="kicker">Bushwick + Ridgewood</p>
+        <h1>Bushridge Showtimes</h1>
+        <p class="subtitle">A shared neighborhood guide to upcoming screenings.</p>
+        <div class="meta-row">
+          <span class="meta-pill">{{ movies | length }} movies</span>
+          {% if last_updated_label %}
+            <span class="meta-pill">Updated {{ last_updated_label }}</span>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if movies %}
+        <section class="filters" aria-label="Filters">
+          <label>
+            Theater
+            <select id="theaterFilter">
+              <option value="">All theaters</option>
+              {% for theater in theater_names %}
+                <option value="{{ theater }}">{{ theater }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            On or after
+            <input id="dateFilter" type="date" />
+          </label>
+
+          <button id="resetFilters" type="button">Reset filters</button>
+        </section>
+
+        <p id="resultsMeta" class="results-meta"></p>
+
+        <section id="movieGrid" class="movie-grid">
+          {% for movie in movies %}
+            <article class="movie-card" data-theaters="{{ movie.theaters | join('||') }}">
+              <div class="card-head">
+                <h2>{{ movie.title }}</h2>
+                <span class="source-badge source-{{ movie.source_type }}">
+                  {% if movie.source_type == 'theater' %}
+                    Theater description
+                  {% elif movie.source_type == 'external' %}
+                    Wikipedia/IMDb
+                  {% else %}
+                    No description
+                  {% endif %}
+                </span>
+              </div>
+
+              {% if movie.description %}
+                <p class="movie-desc">{{ movie.description }}</p>
+                {% if movie.description_source %}
+                  <p class="source-link"><a href="{{ movie.description_source }}" target="_blank" rel="noreferrer">Description source</a></p>
+                {% endif %}
+              {% else %}
+                <p class="muted">No description available yet.</p>
+              {% endif %}
+
+              <ul class="screening-list">
+                {% for screening in movie.screenings %}
+                  <li class="screening-item" data-theater="{{ screening.theater_name }}" data-date="{{ screening.date_key }}">
+                    <div class="showtime">{{ screening.time }}</div>
+                    <div class="venue">{{ screening.theater_name }} · {{ screening.neighborhood }}</div>
+                    <div class="links">
+                      <a href="{{ screening.listing_url }}" target="_blank" rel="noreferrer">Show listing</a>
+                      <a href="{{ screening.theater_url }}" target="_blank" rel="noreferrer">Theater site</a>
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            </article>
+          {% endfor %}
+        </section>
+      {% else %}
+        <section class="empty">
+          <h2>No upcoming listings</h2>
+          <p>Run the scraper to refresh Bushridge Showtimes.</p>
+        </section>
+      {% endif %}
+    </main>
+
+    <script>
+      (() => {
+        const theaterFilter = document.getElementById("theaterFilter");
+        const dateFilter = document.getElementById("dateFilter");
+        const resetFilters = document.getElementById("resetFilters");
+        const movieGrid = document.getElementById("movieGrid");
+        const resultsMeta = document.getElementById("resultsMeta");
+
+        if (!movieGrid || !resultsMeta) {
+          return;
+        }
+
+        const cards = Array.from(movieGrid.querySelectorAll(".movie-card"));
+
+        const applyFilters = () => {
+          const selectedTheater = theaterFilter ? theaterFilter.value : "";
+          const selectedDate = dateFilter ? dateFilter.value : "";
+
+          let visibleMovies = 0;
+          let visibleScreenings = 0;
+
+          cards.forEach((card) => {
+            const screenings = Array.from(card.querySelectorAll(".screening-item"));
+            let cardHasVisible = false;
+
+            screenings.forEach((screening) => {
+              const theater = screening.dataset.theater || "";
+              const dateKey = screening.dataset.date || "";
+
+              const theaterMatch = !selectedTheater || theater === selectedTheater;
+              const dateMatch = !selectedDate || dateKey >= selectedDate;
+              const show = theaterMatch && dateMatch;
+
+              screening.style.display = show ? "block" : "none";
+              if (show) {
+                cardHasVisible = true;
+                visibleScreenings += 1;
+              }
+            });
+
+            card.style.display = cardHasVisible ? "block" : "none";
+            if (cardHasVisible) {
+              visibleMovies += 1;
+            }
+          });
+
+          resultsMeta.textContent = `${visibleMovies} movies · ${visibleScreenings} screenings shown`;
+        };
+
+        if (theaterFilter) {
+          theaterFilter.addEventListener("change", applyFilters);
+        }
+        if (dateFilter) {
+          dateFilter.addEventListener("change", applyFilters);
+        }
+        if (resetFilters) {
+          resetFilters.addEventListener("click", () => {
+            if (theaterFilter) theaterFilter.value = "";
+            if (dateFilter) dateFilter.value = "";
+            applyFilters();
+          });
+        }
+
+        applyFilters();
+      })();
+    </script>
+  </body>
+</html>
