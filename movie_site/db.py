@@ -157,8 +157,9 @@ def upsert_movie(title: str, description: str | None, source: str | None, update
             INSERT INTO movies (title, description, description_source, updated_at)
             VALUES ({a}, {b}, {c}, {d})
             ON CONFLICT(title) DO UPDATE SET
-                description=excluded.description,
-                description_source=excluded.description_source,
+                description=COALESCE(excluded.description, movies.description),
+                description_source=CASE WHEN excluded.description IS NOT NULL
+                    THEN excluded.description_source ELSE movies.description_source END,
                 updated_at=excluded.updated_at
         """
         if IS_POSTGRES:

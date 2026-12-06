@@ -4,6 +4,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from requests.exceptions import RequestException
+
 from movie_site.db import init_db, replace_screenings, upsert_movie
 from movie_site.scrapers.descriptions import get_movie_description
 from movie_site.scrapers.theater_scrapers import scrape_theater
@@ -61,11 +63,25 @@ def run_scrape() -> dict[str, int]:
     replace_screenings(screenings_rows)
 
     enriched = 0
+    description_lookup_failures = 0
+    wikipedia_rate_limited = False
     for title in sorted(unique_titles):
         if title in theater_descriptions:
             description, source = theater_descriptions[title]
         else:
-            description, source = get_movie_description(title)
+            description, source = None, None
+            if not wikipedia_rate_limited:
+                try:
+                    description, source = get_movie_description(title)
+                except RequestException as exc:
+                    description_lookup_failures += 1
+                    status = exc.response.status_code if exc.response is not None else None
+                    if status == 429:
+                        wikipedia_rate_limited = True
+                        print("[warn] Wikipedia rate limit reached; skipping Wikipedia for the rest of this run.")
+                    else:
+                        reason = f"HTTP {status}" if status is not None else type(exc).__name__
+                        print(f"[warn] Wikipedia description unavailable for {title!r}: {reason}")
         upsert_movie(title, description, source, now_iso)
         if description:
             enriched += 1
@@ -76,4 +92,5 @@ def run_scrape() -> dict[str, int]:
         "screenings": len(screenings_rows),
         "movies": len(unique_titles),
         "descriptions": enriched,
+        "description_lookup_failures": description_lookup_failures,
     }
